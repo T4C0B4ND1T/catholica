@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/db/admin';
 import { logRun } from '@/lib/db/jobs';
 import { allowedReader, readPersonal } from '@/lib/db/personal';
 import { getInsights, getQuestions, getReadings, getReflection, getStudy } from '@/lib/db/readings';
-import { sendSundayEmail } from '@/lib/jobs/alert';
+import { sendSundayEmail, sendToKindle } from '@/lib/jobs/alert';
 import { assertCron } from '@/lib/jobs/cron-auth';
 import { runSundayEmailJob } from '@/lib/jobs/sunday-email';
 import { fetchCatechism } from '@/lib/sources/catechism';
@@ -31,6 +31,7 @@ export async function GET(req: Request): Promise<Response> {
     latestBulletin,
     getBulletinSummary,
     send: sendSundayEmail,
+    sendKindle: sendToKindle,
     logRun,
     siteUrl: process.env.SITE_URL || 'https://catholica-daily.vercel.app',
     now: new Date(),
