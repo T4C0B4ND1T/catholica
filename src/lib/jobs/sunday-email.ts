@@ -1,7 +1,7 @@
 import { addDays, formatDay, todayInChicago } from '@/lib/dates';
 import { comingSunday, liturgicalDay } from '@/lib/liturgical/calendar';
 import { defaultMass, massSections } from '@/lib/mass-options';
-import type { BulletinSummary, DailyReadings, ReadingStudy, ReflectionInsights, Season, StudyGuide, VerseMark } from '@/lib/types';
+import type { BulletinSummary, CatechismConnection, DailyReadings, ReadingStudy, ReflectionInsights, Season, StudyGuide, VerseMark } from '@/lib/types';
 import { verseRuns, withVerseLabels } from '@/lib/verses';
 
 export interface SundayEmailContent {
@@ -99,6 +99,16 @@ ${st.reflection ? subhead('Reflection') + paras(st.reflection, SANS, 15) : ''}
 </td></tr></table>`;
 }
 
+/** One Catechism connection: the AI's sentence, then the paragraph's verbatim text quoted under it when known. */
+function catechismHtml(x: CatechismConnection): string {
+  const line = `<p style="margin:0 0 6px;font-family:${SANS};font-size:16px;line-height:1.6;color:${INK}"><strong>CCC ${x.paragraph}</strong> · ${esc(x.connection)}</p>`;
+  if (!x.text) return line + '<div style="height:6px;line-height:6px">&nbsp;</div>';
+  return `${line}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr><td style="border-left:2px solid ${GOLD};padding:2px 0 2px 14px">
+<p style="margin:0;font-family:${BODY_SERIF};font-size:16px;line-height:1.65;color:${INK}">${esc(x.text)}</p>
+<p style="margin:4px 0 0;font-family:${SANS};font-size:13px;color:${MUTED}">Catechism of the Catholic Church, ${x.paragraph}</p>
+</td></tr></table>`;
+}
+
 /** Study notes as plain text. */
 function studyText(st: ReadingStudy): string[] {
   const out = ['Study notes (written by AI):'];
@@ -133,7 +143,7 @@ export function buildSundayEmail(c: SundayEmailContent): Email {
   } else text.push("The readings for this Sunday aren't saved yet.", '');
   if (c.reflection) text.push('SHORT HOMILY (written by AI, not Scripture or Church teaching)', c.reflection, '');
   if (c.insights?.theology) text.push('HOW THE READINGS CONNECT', c.insights.theology, '');
-  if (c.insights?.catechism.length) text.push('CATECHISM CONNECTIONS', ...c.insights.catechism.map((x) => `CCC ${x.paragraph}: ${x.connection}`), '');
+  if (c.insights?.catechism.length) text.push('CATECHISM CONNECTIONS', ...c.insights.catechism.flatMap((x) => [`CCC ${x.paragraph}: ${x.connection}`, ...(x.text ? [`"${x.text}" (Catechism of the Catholic Church, ${x.paragraph})`] : []), '']));
   if (c.insights?.prayer) text.push('PRAYER PROMPT', c.insights.prayer, '');
   if (c.personal) text.push('FOR YOU (written by AI from your notes and intentions)', c.personal, '');
   if (c.questions?.length) text.push('QUESTIONS TO PRAY WITH', ...c.questions.map((q, i) => `${i + 1}. ${q}`), '');
@@ -195,9 +205,7 @@ ${paras(s.section.text, BODY_SERIF, 17, s.section.verses)}${studyFor(s.index) ? 
       ins.theology && subhead('How the readings connect') + paras(ins.theology, SANS, 16),
       ins.catechism.length &&
         subhead('Catechism connections') +
-          ins.catechism
-            .map((x) => `<p style="margin:0 0 10px;font-family:${SANS};font-size:16px;line-height:1.6;color:${INK}"><strong>CCC ${x.paragraph}</strong> · ${esc(x.connection)}</p>`)
-            .join(''),
+          ins.catechism.map(catechismHtml).join(''),
       ins.prayer && subhead('Prayer prompt') + paras(ins.prayer, SANS, 16),
     ].filter(Boolean);
     if (parts.length) rows.push(section('Going deeper', aiNote('Written by AI. Not Scripture and not Church teaching.') + parts.join('')));
@@ -265,6 +273,8 @@ export interface SundayEmailDeps {
   getQuestions: (date: string) => Promise<string[] | null>;
   getInsights?: (date: string) => Promise<ReflectionInsights | null>;
   getStudy?: (date: string) => Promise<StudyGuide | null>;
+  /** A Catechism paragraph's verbatim text, for connections saved before their text was stored. */
+  getCatechismText?: (paragraph: number) => Promise<string | null>;
   /** The reader's personal reflection for the date, if one is written. */
   getPersonal?: (date: string) => Promise<string | null>;
   latestBulletin: () => Promise<{ sundayDate: string } | null>;
@@ -276,12 +286,24 @@ export interface SundayEmailDeps {
   now: Date;
 }
 
+/** Fills in the text of any Catechism connection saved without it. A lookup that fails leaves just the number. */
+async function withCatechismText(
+  ins: ReflectionInsights | null,
+  lookup?: (paragraph: number) => Promise<string | null>,
+): Promise<ReflectionInsights | null> {
+  if (!ins || !lookup) return ins;
+  const catechism = await Promise.all(
+    ins.catechism.map(async (c) => (c.text ? c : { ...c, text: (await lookup(c.paragraph).catch(() => null)) ?? undefined })),
+  );
+  return { ...ins, catechism };
+}
+
 /** Builds and sends the email for the coming Sunday. Missing pieces are left out rather than holding the email back. */
 export async function runSundayEmailJob(deps: SundayEmailDeps): Promise<{ status: 'sent' | 'not-configured' | 'error'; sunday: string; message?: string }> {
   const sunday = comingSunday(todayInChicago(deps.now));
   try {
     const none = async () => null;
-    const [readings, reflection, questions, insights, study, personal, newest] = await Promise.all([
+    const [readings, reflection, questions, saved, study, personal, newest] = await Promise.all([
       deps.getReadings(sunday),
       deps.getReflection(sunday),
       deps.getQuestions(sunday),
@@ -290,6 +312,7 @@ export async function runSundayEmailJob(deps: SundayEmailDeps): Promise<{ status
       (deps.getPersonal ?? none)(sunday).catch(() => null),
       deps.latestBulletin().catch(() => null),
     ]);
+    const insights = await withCatechismText(saved, deps.getCatechismText);
     const week = newest && newest.sundayDate >= addDays(sunday, -7) ? newest : null;
     const bulletin = week ? { sundayDate: week.sundayDate, summary: await deps.getBulletinSummary(week.sundayDate) } : null;
     const email = buildSundayEmail({

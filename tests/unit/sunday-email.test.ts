@@ -68,6 +68,30 @@ describe('buildSundayEmail', () => {
     expect(e.html).toContain('Going deeper');
   });
 
+  it('quotes the text of each Catechism paragraph under its connection', () => {
+    const e = buildSundayEmail({
+      sunday: SUNDAY,
+      readings,
+      reflection: null,
+      questions: null,
+      insights: {
+        theology: 'T',
+        catechism: [
+          { paragraph: 2055, connection: 'The two commandments', text: 'When someone asks him, <Which> commandment...' },
+          { paragraph: 1822, connection: 'Charity' },
+        ],
+        prayer: 'P',
+      },
+      bulletin: null,
+      siteUrl: 'https://x.test',
+    });
+    expect(e.text).toContain('"When someone asks him, <Which> commandment..." (Catechism of the Catholic Church, 2055)');
+    expect(e.text).toContain('CCC 1822: Charity');
+    expect(e.html).toContain('When someone asks him, &lt;Which&gt; commandment...');
+    expect(e.html).toContain('Catechism of the Catholic Church, 2055');
+    expect(e.html).not.toContain('Catechism of the Catholic Church, 1822');
+  });
+
   it('numbers the verses of a reading that has them, in the HTML and the plain text', () => {
     const text = 'You shall love the Lord <your> God.\nThe second is like it.';
     const verses = [
@@ -123,6 +147,29 @@ describe('runSundayEmailJob', () => {
     const res = await runSundayEmailJob(d);
     expect(res.status).toBe('not-configured');
     expect(d.logRun).toHaveBeenCalledWith('sunday-email', 'error', 'not sent (email not set up) for 2026-10-25; missing questions');
+  });
+
+  it('looks up the text of Catechism connections saved without it', async () => {
+    const send = vi.fn(async () => true);
+    const getCatechismText = vi.fn(async (n: number) => (n === 2055 ? 'Paragraph text' : null));
+    const d = deps({
+      send,
+      getCatechismText,
+      getInsights: vi.fn(async () => ({
+        theology: 'T',
+        catechism: [
+          { paragraph: 2055, connection: 'A' },
+          { paragraph: 27, connection: 'B', text: 'Saved text' },
+        ],
+        prayer: 'P',
+      })),
+    });
+    await runSundayEmailJob(d);
+    expect(getCatechismText).toHaveBeenCalledTimes(1);
+    expect(getCatechismText).toHaveBeenCalledWith(2055);
+    const html = (send.mock.calls[0] as unknown as [{ html: string }])[0].html;
+    expect(html).toContain('Paragraph text');
+    expect(html).toContain('Saved text');
   });
 
   it('logs a send failure', async () => {

@@ -52,9 +52,7 @@ export function ReflectionPanel({
               {insights.catechism.map((c) => (
                 <li key={c.paragraph}>
                   <p>{c.connection}</p>
-                  <div className="mt-1">
-                    <CatechismLink paragraph={c.paragraph} />
-                  </div>
+                  <CatechismLink paragraph={c.paragraph} text={c.text} />
                 </li>
               ))}
             </ul>

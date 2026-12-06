@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CatechismLink } from "@/components/CatechismLink";
 import type { CatechismParagraph } from "@/lib/sources/catechism";
 
 const chip =
@@ -25,7 +26,7 @@ export function Catechism({ signedIn }: { signedIn: boolean }) {
   const [loading, setLoading] = useState(false);
 
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<{ answer: string; paragraphs: number[] } | null>(null);
+  const [answer, setAnswer] = useState<{ answer: string; paragraphs: number[]; quotes?: { num: number; text: string }[] } | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
@@ -225,6 +226,14 @@ export function Catechism({ signedIn }: { signedIn: boolean }) {
                 {answer.paragraphs.length > 0 && (
                   <div className="mt-3">
                     <p className="text-sm text-muted-foreground">Verified paragraphs</p>
+                    <ul className="mt-1 space-y-3" data-testid="ask-quotes">
+                      {answer.paragraphs.map((n) => (
+                        <li key={n}>
+                          <CatechismLink paragraph={n} text={answer.quotes?.find((q) => q.num === n)?.text} />
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-3 text-sm text-muted-foreground">Open with footnotes and cross-references</p>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {answer.paragraphs.map((n) => (
                         <button key={n} type="button" className={chip} onClick={() => void load(n)}>

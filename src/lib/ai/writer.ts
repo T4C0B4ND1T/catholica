@@ -54,7 +54,7 @@ export async function writeReflection(r: DailyReadings): Promise<string> {
 
 /**
  * The biblical theology insight, Catechism connections and prayer prompt for the day. Only Catechism paragraphs that
- * exist at the source are kept, so every connection opens real Catechism text.
+ * exist at the source are kept, each saved with its verbatim text so the reader sees the paragraph itself.
  */
 export async function writeInsights(r: DailyReadings): Promise<ReflectionInsights> {
   const body = r.sections.map((s) => `${s.mass ? `${s.mass} · ` : ''}${s.title} (${s.citation})\n${s.text}`).join('\n\n');
@@ -77,7 +77,7 @@ export async function writeInsights(r: DailyReadings): Promise<ReflectionInsight
   ].join('\n');
   const insights = parseInsights(await generate(prompt));
   const real = await Promise.all(
-    insights.catechism.map((c) => fetchCatechism(c.paragraph).then((p) => (p ? c : null), () => null)),
+    insights.catechism.map((c) => fetchCatechism(c.paragraph).then((p) => (p ? { ...c, text: p.text } : null), () => null)),
   );
   return { ...insights, catechism: real.filter((c) => c !== null) };
 }

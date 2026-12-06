@@ -27,11 +27,12 @@ export async function POST(req: Request) {
     if (!question || question.length > MAX_QUESTION) return json({ error: 'invalid question' }, 400);
 
     const answer = await askCatechism(question);
-    // Only paragraphs that exist at the source are returned, so every chip opens real Catechism text.
+    // Only paragraphs that exist at the source are returned, each with its verbatim text to show under the answer.
     const checked = await Promise.all(
-      citedNumbers(answer).map((n) => fetchCatechism(n).then((p) => (p ? n : null), () => null)),
+      citedNumbers(answer).map((n) => fetchCatechism(n).then((p) => (p ? { num: n, text: p.text } : null), () => null)),
     );
-    return json({ answer, paragraphs: checked.filter((n): n is number => n !== null) });
+    const quotes = checked.filter((q) => q !== null);
+    return json({ answer, paragraphs: quotes.map((q) => q.num), quotes });
   } catch (e) {
     if (e instanceof Response) return e;
     console.error('catechism ask failed', e instanceof Error ? e.message : e);
