@@ -3,6 +3,7 @@ import { comingSunday, liturgicalDay } from '@/lib/liturgical/calendar';
 import { defaultMass, massSections } from '@/lib/mass-options';
 import type { BulletinSummary, DailyReadings, ReadingStudy, ReflectionInsights, Season, StudyGuide, VerseMark } from '@/lib/types';
 import { verseRuns, withVerseLabels } from '@/lib/verses';
+import { buildSundayEpub } from '@/lib/jobs/sunday-epub';
 
 export interface SundayEmailContent {
   sunday: string;
@@ -20,10 +21,16 @@ export interface SundayEmailContent {
   siteUrl: string;
 }
 
+export interface Attachment {
+  filename: string;
+  content: Uint8Array;
+}
+
 export interface Email {
   subject: string;
   text: string;
   html: string;
+  attachments?: Attachment[];
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -271,6 +278,11 @@ export interface SundayEmailDeps {
   getBulletinSummary: (date: string) => Promise<BulletinSummary | null>;
   /** Sends the email; false when email isn't set up (no Resend key or address). */
   send: (email: Email) => Promise<boolean>;
+  /**
+   * Sends the e-book to the reader's Kindle; false when Kindle delivery isn't set up. Left out, nothing goes to a
+   * Kindle. A failure here is logged but never holds back the email.
+   */
+  sendKindle?: (book: Attachment, title: string) => Promise<boolean>;
   logRun: (job: 'sunday-email', status: 'ok' | 'error', message: string) => Promise<void>;
   siteUrl: string;
   now: Date;
@@ -292,21 +304,25 @@ export async function runSundayEmailJob(deps: SundayEmailDeps): Promise<{ status
     ]);
     const week = newest && newest.sundayDate >= addDays(sunday, -7) ? newest : null;
     const bulletin = week ? { sundayDate: week.sundayDate, summary: await deps.getBulletinSummary(week.sundayDate) } : null;
-    const email = buildSundayEmail({
-      sunday,
-      readings,
-      reflection,
-      questions,
-      insights,
-      study,
-      personal,
-      bulletin,
-      siteUrl: deps.siteUrl,
-    });
-    const sent = await deps.send(email);
+    const content = { sunday, readings, reflection, questions, insights, study, personal, bulletin, siteUrl: deps.siteUrl };
+    const email = buildSundayEmail(content);
+    // The same prep as an e-book, attached to the email (forward it to a Kindle) and sent to the Kindle when set up.
+    const epub = buildSundayEpub(content, deps.now);
+    const book = { filename: epub.filename, content: epub.bytes };
+    const sent = await deps.send({ ...email, attachments: [book] });
+    let kindle = '';
+    let kindleFailed = false;
+    if (deps.sendKindle) {
+      try {
+        kindle = (await deps.sendKindle(book, email.subject)) ? '; sent to Kindle' : '';
+      } catch (e) {
+        kindleFailed = true;
+        kindle = `; Kindle failed: ${e instanceof Error ? e.message : String(e)}`;
+      }
+    }
     const missing = [!readings && 'readings', !reflection && 'reflection', deps.getStudy && !study && 'study guide', !questions && 'questions'].filter(Boolean);
-    const message = `${sent ? 'sent' : 'not sent (email not set up)'} for ${sunday}${missing.length ? `; missing ${missing.join(', ')}` : ''}`;
-    await deps.logRun('sunday-email', sent ? 'ok' : 'error', message);
+    const message = `${sent ? 'sent' : 'not sent (email not set up)'} for ${sunday}${kindle}${missing.length ? `; missing ${missing.join(', ')}` : ''}`;
+    await deps.logRun('sunday-email', sent && !kindleFailed ? 'ok' : 'error', message);
     return { status: sent ? 'sent' : 'not-configured', sunday, message };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
