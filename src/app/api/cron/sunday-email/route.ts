@@ -6,6 +6,7 @@ import { getInsights, getQuestions, getReadings, getReflection, getStudy } from 
 import { sendSundayEmail } from '@/lib/jobs/alert';
 import { assertCron } from '@/lib/jobs/cron-auth';
 import { runSundayEmailJob } from '@/lib/jobs/sunday-email';
+import { fetchCatechism } from '@/lib/sources/catechism';
 
 export const maxDuration = 60;
 
@@ -25,6 +26,7 @@ export async function GET(req: Request): Promise<Response> {
     getQuestions,
     getInsights,
     getStudy,
+    getCatechismText: async (n) => (await fetchCatechism(n))?.text ?? null,
     getPersonal,
     latestBulletin,
     getBulletinSummary,

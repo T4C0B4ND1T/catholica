@@ -157,7 +157,7 @@ describe('POST /api/catechism/ask', () => {
     expect((await ask({})).status).toBe(400);
   });
 
-  it('returns only verified paragraph numbers', async () => {
+  it('returns only verified paragraphs, with their text', async () => {
     h.requireUser.mockResolvedValue({ id: 'u', email: 'e' });
     h.askCatechism.mockResolvedValue('See CCC 1324 and CCC 9999, also CCC 1324 and CCC 3000.');
     h.postForm.mockImplementation(async (_u: string, f: Record<string, string>) =>
@@ -167,6 +167,7 @@ describe('POST /api/catechism/ask', () => {
     expect(await res.json()).toEqual({
       answer: 'See CCC 1324 and CCC 9999, also CCC 1324 and CCC 3000.',
       paragraphs: [1324],
+      quotes: [{ num: 1324, text: parseCatechismResponse(fixture, 1324)!.text }],
     });
   });
 });

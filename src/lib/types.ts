@@ -55,6 +55,8 @@ export interface Bulletin {
 export interface CatechismConnection {
   paragraph: number;
   connection: string;
+  /** The paragraph's verbatim text from the Catechism source, saved with the connection. Older rows lack it. */
+  text?: string;
 }
 
 /** The AI study notes beside the day's homiletic reflection. Shown only under an AI label. */
