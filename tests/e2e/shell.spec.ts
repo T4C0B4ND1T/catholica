@@ -38,3 +38,21 @@ test("saved light theme on a dark system never flashes dark", async ({ page }) =
   expect(seen).not.toContain("dark");
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--text-scale"))).toBe("1.3");
 });
+
+test("saved font style is applied before paint", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("catholica.font", "easy"));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-font", "easy");
+  const body = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(body).toMatch(/atkinson/i);
+  const h1 = await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).fontFamily);
+  expect(h1).toMatch(/atkinson/i);
+});
+
+test("an unknown saved font style falls back to Classic", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("catholica.font", "comic"));
+  await page.goto("/");
+  await expect(page.locator("html")).not.toHaveAttribute("data-font", /.*/);
+  const body = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(body).toMatch(/source/i);
+});
