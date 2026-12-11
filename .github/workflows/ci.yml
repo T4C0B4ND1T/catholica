@@ -20,7 +20,8 @@ jobs:
       - run: pnpm tsc --noEmit
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" asks the GitHub API unauthenticated and fails when the runner is rate-limited.
+          version: 3.6.0
       - name: Start local Supabase
         run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,mailpit
       - name: Run tests (unit and Supabase integration)
