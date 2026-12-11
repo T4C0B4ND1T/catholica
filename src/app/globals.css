@@ -34,6 +34,31 @@
   --lit-green: #3F7D4E;
 }
 
+/*
+ * Font styles (Settings > Font). Headings use --font-heading, everything else --font-body.
+ * Unprefixed selectors so a Settings preview can set data-font on itself.
+ */
+:root,
+[data-font="classic"] {
+  --font-heading: var(--font-playfair), Georgia, serif;
+  --font-body: var(--font-source-sans), system-ui, sans-serif;
+}
+/* Book: one warm serif made for long reading on screens. */
+[data-font="book"] {
+  --font-heading: var(--font-literata), Georgia, serif;
+  --font-body: var(--font-literata), Georgia, serif;
+}
+/* Modern: a clean sans-serif throughout. */
+[data-font="modern"] {
+  --font-heading: var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+}
+/* Easy to read: Atkinson Hyperlegible, letterforms that are hard to confuse (Il1, 0O). */
+[data-font="easy"] {
+  --font-heading: var(--font-atkinson), Verdana, sans-serif;
+  --font-body: var(--font-atkinson), Verdana, sans-serif;
+}
+
 /* Explicit dark (set by ThemeProvider / pre-paint script). */
 [data-theme="dark"] {
   --background: #161513;
@@ -104,8 +129,8 @@
   --color-lit-white: var(--lit-white);
   --color-lit-red: var(--lit-red);
   --color-lit-green: var(--lit-green);
-  --font-display: var(--font-playfair), Georgia, serif;
-  --font-sans: var(--font-source-sans), system-ui, sans-serif;
+  --font-display: var(--font-heading);
+  --font-sans: var(--font-body);
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
@@ -119,7 +144,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-source-sans), system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: calc(1rem * var(--text-scale, 1));
   line-height: 1.75;
   letter-spacing: 0.01em;

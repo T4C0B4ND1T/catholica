@@ -9,6 +9,13 @@ export interface EpubChapter {
   title: string;
   /** The chapter's body, as XHTML (escaped, well-formed). */
   body: string;
+  /**
+   * The part this chapter belongs to, e.g. "The readings". Consecutive chapters with the same part are grouped under
+   * it in the table of contents.
+   */
+  part?: string;
+  /** Sub-entries in the table of contents: elements in the body with these ids. */
+  sections?: { id: string; title: string }[];
 }
 
 export interface EpubBook {
@@ -58,24 +65,65 @@ export function buildEpub(book: EpubBook): Uint8Array {
 ${chapters.map((c) => `<item id="${c.nid}" href="${c.file}" media-type="application/xhtml+xml"/>`).join('\n')}
 </manifest>
 <spine toc="ncx">
-${chapters.map((c) => `<itemref idref="${c.nid}"/>`).join('\n')}
+${chapters.map((c, i) => `<itemref idref="${c.nid}"/>${i === 0 ? '\n<itemref idref="nav"/>' : ''}`).join('\n')}
 </spine>
+<guide>
+<reference type="toc" title="Contents" href="nav.xhtml"/>
+<reference type="text" title="Start" href="${chapters[0]?.file ?? 'nav.xhtml'}"/>
+</guide>
 </package>`;
+
+  // The table of contents: chapters, their sub-entries, and parts grouping consecutive chapters.
+  type Toc = { title: string; href: string; children: Toc[] };
+  const leaf = (c: (typeof chapters)[number]): Toc => ({
+    title: c.title,
+    href: c.file,
+    children: (c.sections ?? []).map((x) => ({ title: x.title, href: `${c.file}#${x.id}`, children: [] })),
+  });
+  const toc: Toc[] = [];
+  let part: Toc | null = null;
+  for (const c of chapters) {
+    if (!c.part) {
+      part = null;
+      toc.push(leaf(c));
+    } else if (part && part.title === c.part) {
+      part.children.push(leaf(c));
+    } else {
+      part = { title: c.part, href: c.file, children: [leaf(c)] };
+      toc.push(part);
+    }
+  }
+  const navList = (items: Toc[]): string =>
+    `<ol>\n${items.map((e) => `<li><a href="${xesc(e.href)}">${xesc(e.title)}</a>${e.children.length ? navList(e.children) : ''}</li>`).join('\n')}\n</ol>`;
 
   const nav = page(
     'Contents',
-    `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>
-${chapters.map((c) => `<li><a href="${c.file}">${xesc(c.title)}</a></li>`).join('\n')}
+    `<nav epub:type="toc" id="toc"><h1>Contents</h1>
+${navList(toc)}
+</nav>
+<nav epub:type="landmarks" hidden="hidden"><ol>
+<li><a epub:type="toc" href="nav.xhtml">Contents</a></li>
+<li><a epub:type="bodymatter" href="${chapters[0]?.file ?? 'nav.xhtml'}">Start</a></li>
 </ol></nav>`,
     lang,
   );
+
+  let order = 0;
+  const navPoints = (items: Toc[]): string =>
+    items
+      .map((e) => {
+        order += 1;
+        return `<navPoint id="np${order}" playOrder="${order}"><navLabel><text>${xesc(e.title)}</text></navLabel><content src="${xesc(e.href)}"/>${navPoints(e.children)}</navPoint>`;
+      })
+      .join('\n');
+  const points = navPoints(toc);
 
   const ncx = `<?xml version="1.0" encoding="utf-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
 <head><meta name="dtb:uid" content="${xesc(book.id)}"/></head>
 <docTitle><text>${xesc(book.title)}</text></docTitle>
 <navMap>
-${chapters.map((c, i) => `<navPoint id="${c.nid}" playOrder="${i + 1}"><navLabel><text>${xesc(c.title)}</text></navLabel><content src="${c.file}"/></navPoint>`).join('\n')}
+${points}
 </navMap>
 </ncx>`;
 
