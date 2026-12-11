@@ -15,12 +15,19 @@ import {
 import { Button } from "@/components/ui/Button";
 import { OfflineStatus } from "@/components/OfflineStatus";
 import { StudyDepthSetting } from "@/components/me/StudyDepthSetting";
-import { MAX_TEXT_SCALE, MIN_TEXT_SCALE, useTheme, type ThemePreference } from "./ThemeProvider";
+import { MAX_TEXT_SCALE, MIN_TEXT_SCALE, useTheme, type FontStyle, type ThemePreference } from "./ThemeProvider";
 
 const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
   { value: "auto", label: "Auto" },
+];
+
+const FONTS: { value: FontStyle; label: string; hint: string }[] = [
+  { value: "classic", label: "Classic", hint: "Elegant serif headings, clean text" },
+  { value: "book", label: "Book", hint: "A missal-like serif made for long reading" },
+  { value: "modern", label: "Modern", hint: "Crisp sans-serif throughout" },
+  { value: "easy", label: "Easy to read", hint: "Extra-clear letters for low vision" },
 ];
 
 const noopSubscribe = () => () => {};
@@ -47,7 +54,7 @@ const field =
 
 export function SettingsPanel({ signedIn }: { signedIn: boolean }) {
   const mounted = useMounted();
-  const { theme, setTheme, textScale, setTextScale } = useTheme();
+  const { theme, setTheme, textScale, setTextScale, font, setFont } = useTheme();
   const [voice, setVoice] = useLocalSetting(SPEECH_VOICE_KEY, "");
   const [rateText, setRateText] = useLocalSetting(SPEECH_RATE_KEY, "1");
   const voices = useSyncExternalStore(subscribeVoices, voicesSnapshot, () => "")
@@ -112,6 +119,37 @@ export function SettingsPanel({ signedIn }: { signedIn: boolean }) {
           onChange={(e) => setTextScale(Number(e.target.value) / 100)}
           className="mt-1 h-11 w-full accent-accent"
         />
+      </div>
+
+      <div>
+        <p id="font-style-label" className="text-sm">
+          Font
+        </p>
+        <div role="radiogroup" aria-labelledby="font-style-label" className="mt-1 grid gap-2 sm:grid-cols-2">
+          {FONTS.map((f) => {
+            const selected = mounted && font === f.value;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={f.label}
+                data-font={f.value}
+                onClick={() => setFont(f.value)}
+                className={`min-h-11 touch-manipulation rounded-md border px-3 py-2 text-left transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  selected ? "border-accent bg-accent-muted" : "border-border hover:bg-muted"
+                }`}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-display text-lg">{f.label}</span>
+                  {selected && <span className="small-caps text-accent-ink">In use</span>}
+                </span>
+                <span className="block font-sans text-sm text-muted-foreground">{f.hint}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div>

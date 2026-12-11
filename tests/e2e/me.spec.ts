@@ -29,6 +29,14 @@ test.describe('Me tab, signed out', () => {
     await expect(page.getByLabel('Text size')).toHaveValue('130');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
+    await page.getByRole('radio', { name: 'Modern' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'modern');
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Modern' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'modern');
+    await page.getByRole('radio', { name: 'Classic' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-font', /.*/);
+
     await page.getByLabel('Reading speed').fill('1.2');
     await page.reload();
     await expect(page.getByLabel('Reading speed')).toHaveValue('1.2');

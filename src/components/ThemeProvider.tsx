@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { TEXT_SCALE_KEY, THEME_KEY } from "./theme-script";
+import { FONT_KEY, FONT_STYLES, TEXT_SCALE_KEY, THEME_KEY, type FontStyle } from "./theme-script";
+
+export type { FontStyle } from "./theme-script";
 
 export type ThemePreference = "light" | "dark" | "auto";
 
@@ -13,6 +15,8 @@ type ThemeContextValue = {
   setTheme: (t: ThemePreference) => void;
   textScale: number;
   setTextScale: (s: number) => void;
+  font: FontStyle;
+  setFont: (f: FontStyle) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -38,6 +42,10 @@ export function clampScale(s: number): number {
   return Math.min(MAX_TEXT_SCALE, Math.max(MIN_TEXT_SCALE, s));
 }
 
+export function fontStyleOf(v: string | null | undefined): FontStyle {
+  return (FONT_STYLES as readonly string[]).includes(v ?? "") ? (v as FontStyle) : "classic";
+}
+
 function systemTheme(): "light" | "dark" {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -57,6 +65,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return Number.isFinite(s) ? clampScale(s) : 1;
   });
 
+  const [font, setFontState] = useState<FontStyle>(() =>
+    typeof window === "undefined" ? "classic" : fontStyleOf(read(FONT_KEY)),
+  );
+
   // Reflect the theme on <html>; in auto mode track the system setting.
   useEffect(() => {
     const root = document.documentElement;
@@ -74,6 +86,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--text-scale", String(textScale));
   }, [textScale]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (font === "classic") root.removeAttribute("data-font");
+    else root.setAttribute("data-font", font);
+  }, [font]);
+
   const setTheme = useCallback((t: ThemePreference) => {
     setThemeState(t);
     write(THEME_KEY, t);
@@ -85,8 +103,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     write(TEXT_SCALE_KEY, String(v));
   }, []);
 
+  const setFont = useCallback((f: FontStyle) => {
+    setFontState(f);
+    write(FONT_KEY, f);
+  }, []);
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, textScale, setTextScale }}>
+    <ThemeContext.Provider value={{ theme, setTheme, textScale, setTextScale, font, setFont }}>
       {children}
     </ThemeContext.Provider>
   );
