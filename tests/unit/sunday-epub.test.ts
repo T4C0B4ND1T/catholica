@@ -22,7 +22,7 @@ const content = {
   readings,
   reflection: 'Love is the whole law.',
   questions: ['Whom do I find hard to love?'],
-  insights: { theology: 'One law', catechism: [{ paragraph: 2055, connection: 'Two commandments' }], prayer: 'Pray' },
+  insights: { theology: 'One law', catechism: [{ paragraph: 2055, connection: 'Two commandments', text: 'When someone asks him, "Which commandment in the Law is the greatest?"' }], prayer: 'Pray' },
   study: { level: 'full' as const, readings: [{ index: 1, context: { who: 'Matthew', when: '', where: '', why: '' }, explanation: 'Two commands.', reflection: '' }] },
   bulletin: { sundayDate: SUNDAY, summary: { massTimes: ['Sun 9:00 AM'], confession: [], announcements: [{ title: 'Food drive', text: 'Cans & soup' }] } },
   siteUrl: 'https://x.test',
@@ -53,6 +53,28 @@ describe('buildSundayEpub', () => {
     expect(all).toContain('Study notes');
     expect(all).toContain('CCC 2055');
     expect(all).toContain('Cans &amp; soup');
+    expect(all).toContain('<blockquote><p>When someone asks him, &quot;Which commandment');
+  });
+
+  it('gives every section its own chapter, grouped and nested in the table of contents', () => {
+    const files = unzipSync(buildSundayEpub(content, SAT).bytes);
+    const nav = strFromU8(files['OEBPS/nav.xhtml']);
+    const toc = nav.slice(nav.indexOf('<nav epub:type="toc"'), nav.indexOf('</nav>'));
+    // Parts hold their chapters; chapters hold their sub-sections.
+    expect(toc).toMatch(/<a href="ch02.xhtml">The readings<\/a><ol>\s*<li><a href="ch02.xhtml">First Reading<\/a><\/li>/);
+    expect(toc).toContain('<a href="ch03.xhtml#study2">Study notes</a>');
+    expect(toc).toMatch(/>Going deeper<\/a><ol>\s*<li><a href="ch\d+.xhtml">How the readings connect/);
+    expect(toc).toMatch(/#ccc2055">CCC 2055</);
+    for (const t of ['Catechism connections', 'Prayer prompt']) expect(toc).toContain(`>${t}</a>`);
+    // The same nesting in the EPUB 2 table of contents, and the contents page in the reading order.
+    const ncx = strFromU8(files['OEBPS/toc.ncx']);
+    expect(ncx).toMatch(/<text>The readings<\/text><\/navLabel><content src="ch02.xhtml"\/><navPoint/);
+    const opf = strFromU8(files['OEBPS/content.opf']);
+    expect(opf).toMatch(/<itemref idref="ch1"\/>\s*<itemref idref="nav"\/>/);
+    // No fixed font sizes or line heights on text, so the Kindle's own settings paginate it.
+    const css = strFromU8(files['OEBPS/style.css']);
+    expect(css).not.toMatch(/line-height:\s*1|font-size:\s*\.[789]/);
+    expect(css).toContain('page-break-after: avoid');
   });
 });
 
