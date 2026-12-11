@@ -41,8 +41,8 @@ export default async function BulletinPage() {
       {!latest ? (
         <p className="py-10 text-center text-muted-foreground">No bulletins saved yet.</p>
       ) : (
-        <div className="desk:grid desk:grid-cols-2 desk:items-start desk:gap-x-12">
-          <div>
+        <div className="flex flex-col desk:grid desk:grid-cols-2 desk:items-start desk:gap-x-12">
+          <div className="flex flex-col">
             <Card featured data-testid="latest-bulletin">
               <p className="small-caps text-muted-foreground">Latest bulletin</p>
               <p className="mt-2 font-display text-2xl leading-tight">{formatDay(latest.sundayDate)}</p>
@@ -55,7 +55,7 @@ export default async function BulletinPage() {
             <BulletinSearch />
           </div>
 
-          <div>
+          <div className="flex flex-col">
             {[...byYear.entries()].map(([year, items], i) => (
               <section key={year} aria-labelledby={`year-${year}`}>
                 <SectionLabel className={`mt-10 mb-2 ${i === 0 ? "desk:mt-0" : ""}`}>
