@@ -41,38 +41,42 @@ export default async function BulletinPage() {
       {!latest ? (
         <p className="py-10 text-center text-muted-foreground">No bulletins saved yet.</p>
       ) : (
-        <>
-          <Card featured data-testid="latest-bulletin">
-            <p className="small-caps text-muted-foreground">Latest bulletin</p>
-            <p className="mt-2 font-display text-2xl leading-tight">{formatDay(latest.sundayDate)}</p>
-            <Link href={`/bulletin/${latest.sundayDate}`} className={`${openClass} mt-4`}>
-              Open<span className="sr-only"> bulletin for {formatDay(latest.sundayDate)}</span>
-            </Link>
-          </Card>
+        <div className="desk:grid desk:grid-cols-2 desk:items-start desk:gap-x-12">
+          <div>
+            <Card featured data-testid="latest-bulletin">
+              <p className="small-caps text-muted-foreground">Latest bulletin</p>
+              <p className="mt-2 font-display text-2xl leading-tight">{formatDay(latest.sundayDate)}</p>
+              <Link href={`/bulletin/${latest.sundayDate}`} className={`${openClass} mt-4`}>
+                Open<span className="sr-only"> bulletin for {formatDay(latest.sundayDate)}</span>
+              </Link>
+            </Card>
 
-          <SectionLabel className="mt-10">Search</SectionLabel>
-          <BulletinSearch />
+            <SectionLabel className="mt-10">Search</SectionLabel>
+            <BulletinSearch />
+          </div>
 
-          {[...byYear.entries()].map(([year, items]) => (
-            <section key={year} aria-labelledby={`year-${year}`}>
-              <SectionLabel className="mt-10 mb-2">
-                <span id={`year-${year}`}>{year}</span>
-              </SectionLabel>
-              <ul className="divide-y divide-border">
-                {items.map((b) => (
-                  <li key={b.sundayDate}>
-                    <Link
-                      href={`/bulletin/${b.sundayDate}`}
-                      className="flex min-h-11 items-center py-2 hover:underline decoration-accent underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      {formatDay(b.sundayDate)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </>
+          <div>
+            {[...byYear.entries()].map(([year, items], i) => (
+              <section key={year} aria-labelledby={`year-${year}`}>
+                <SectionLabel className={`mt-10 mb-2 ${i === 0 ? "desk:mt-0" : ""}`}>
+                  <span id={`year-${year}`}>{year}</span>
+                </SectionLabel>
+                <ul className="divide-y divide-border wide:grid wide:grid-cols-2 wide:gap-x-8 wide:divide-y-0">
+                  {items.map((b) => (
+                    <li key={b.sundayDate} className="wide:border-b wide:border-border">
+                      <Link
+                        href={`/bulletin/${b.sundayDate}`}
+                        className="flex min-h-11 items-center py-2 hover:underline decoration-accent underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {formatDay(b.sundayDate)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
       )}
     </>
   );

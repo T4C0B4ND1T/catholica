@@ -28,7 +28,7 @@ export default async function MePage() {
     <>
       <SectionLabel>Me</SectionLabel>
       <h1 className="sr-only">Me</h1>
-      <div className="space-y-10">
+      <div className="space-y-10 desk:block desk:columns-2 desk:gap-12 desk:space-y-0 desk:[&>*]:mb-10 desk:[&>*]:break-inside-avoid">
         {signedIn ? (
           <>
             <Routines />

@@ -93,9 +93,11 @@ export function TodayView({
   // From today, the week ahead; on another day, that day alone.
   const holyDay = upcomingHolyDay(date, date === today ? 7 : 0);
 
+  // Phone and iPad portrait: one column, in this order. iPad landscape and laptop: the readings on the left and the
+  // Mass link, reflection and This Sunday beside them. The column wrappers are display:contents until then.
   return (
-    <div className="space-y-8">
-      <header className="text-center">
+    <div className="flex flex-col gap-8 desk:grid desk:grid-cols-[minmax(0,1fr)_22rem] desk:grid-rows-[auto_auto_1fr] desk:items-start desk:gap-x-12">
+      <header className="text-center desk:col-span-2">
         <DateChip date={date} today={today} />
         <h1 className="mt-3 font-display text-[2rem] leading-[1.15] tracking-[-0.02em]">
           {readings?.feast || SEASONS[day.season]}
@@ -122,33 +124,41 @@ export function TodayView({
         )}
       </header>
 
-      {holyDay && (
-        <Card featured data-testid="holy-day" className="text-center">
-          <p className="small-caps text-muted-foreground">
-            Holy day of obligation{holyDay.date === date ? " · today" : ` · ${formatDay(holyDay.date)}`}
-          </p>
-          <p className="mt-2 font-display text-xl leading-snug">{holyDay.name}</p>
-          <p className="mt-2 text-sm text-muted-foreground">Vigil Masses are usually the evening before. Check the bulletin for times.</p>
-        </Card>
-      )}
+      <div className="contents desk:col-start-1 desk:row-start-2 desk:flex desk:flex-col desk:gap-8">
+        {holyDay && (
+          <Card featured data-testid="holy-day" className="text-center">
+            <p className="small-caps text-muted-foreground">
+              Holy day of obligation{holyDay.date === date ? " · today" : ` · ${formatDay(holyDay.date)}`}
+            </p>
+            <p className="mt-2 font-display text-xl leading-snug">{holyDay.name}</p>
+            <p className="mt-2 text-sm text-muted-foreground">Vigil Masses are usually the evening before. Check the bulletin for times.</p>
+          </Card>
+        )}
 
-      {readings && sections.length > 0 ? (
-        <ReadingsCarousel key={date} date={date} sections={sections} study={study} />
-      ) : (
-        <Missing date={date} reason={missing} />
-      )}
-
-      <div className="flex justify-center">
-        <Link href={`/mass?date=${date}`} className={buttonClasses("primary")}>
-          Follow the Mass
-        </Link>
+        {readings && sections.length > 0 ? (
+          <ReadingsCarousel key={date} date={date} sections={sections} study={study} />
+        ) : (
+          <Missing date={date} reason={missing} />
+        )}
       </div>
 
-      <ReflectionPanel date={date} text={reflection} insights={insights} />
+      <div className="contents desk:col-start-2 desk:row-start-2 desk:row-span-2 desk:flex desk:flex-col desk:gap-8">
+        <div className="flex justify-center">
+          <Link href={`/mass?date=${date}`} className={buttonClasses("primary")}>
+            Follow the Mass
+          </Link>
+        </div>
 
-      {children}
+        <ReflectionPanel date={date} text={reflection} insights={insights} />
 
-      {readings && sections.length > 0 && <SourceFooter readings={readings} />}
+        {children}
+      </div>
+
+      {readings && sections.length > 0 && (
+        <div className="desk:col-start-1 desk:row-start-3">
+          <SourceFooter readings={readings} />
+        </div>
+      )}
     </div>
   );
 }

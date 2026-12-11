@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/*
+ * Large-screen layouts. Both need a tall viewport as well as a wide one, so an iPhone turned sideways (wide but
+ * short) keeps exactly its phone layout. wide: iPad portrait and up (side rail, roomier column). desk: iPad
+ * landscape and laptops (labelled sidebar, two-column pages).
+ */
+@custom-variant wide (@media (min-width: 744px) and (min-height: 600px));
+@custom-variant desk (@media (min-width: 1100px) and (min-height: 600px));
+
 /* Serif design tokens. Colors live here and nowhere else. */
 :root {
   --background: #FAFAF8;

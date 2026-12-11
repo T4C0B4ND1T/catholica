@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { MassStep } from '@/components/MassStep';
 import { MassWakeLock } from '@/components/MassWakeLock';
 import { PostureBadge } from '@/components/PostureBadge';
+import { Column } from '@/components/ui/Column';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { ORDER_OF_MASS_STEPS } from '@/data/order-of-mass';
 import { dateParam, todayInChicago } from '@/lib/dates';
@@ -21,7 +22,7 @@ export default async function MassPage({ searchParams }: { searchParams: Promise
   }).format(new Date(`${date}T12:00:00Z`));
 
   return (
-    <>
+    <Column>
       <MassWakeLock />
       <h1 className="text-center font-display text-[2rem] leading-[1.1] tracking-[-0.02em]">Order of the Mass</h1>
       <p className="mt-2 mb-6 text-center text-muted-foreground">{readings?.feast || label}</p>
@@ -39,6 +40,6 @@ export default async function MassPage({ searchParams }: { searchParams: Promise
           <MassStep step={step} readings={readings} plan={day.plan(step)} />
         </Fragment>
       ))}
-    </>
+    </Column>
   );
 }

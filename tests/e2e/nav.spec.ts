@@ -51,12 +51,46 @@ test.describe("mobile", () => {
   });
 });
 
-test.describe("desktop", () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
+test.describe("iPhone in landscape", () => {
+  test.use({ viewport: { width: 932, height: 430 } });
 
-  test("bar is at the top", async ({ page }) => {
+  test("keeps the phone layout's bar across the top", async ({ page }) => {
     await page.goto("/");
     const bar = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
     expect(bar!.y).toBeLessThan(5);
+    expect(bar!.width).toBeCloseTo(932, 0);
   });
 });
+
+for (const [name, width, height, railWidth] of [
+  ["iPad", 820, 1180, 96],
+  ["laptop", 1280, 800, 224],
+] as const) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height } });
+
+    test("navigation is a full-height side rail and the page sits beside it", async ({ page }) => {
+      await page.goto("/");
+      const bar = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
+      expect(bar!.x).toBe(0);
+      expect(bar!.width).toBe(railWidth);
+      expect(bar!.height).toBeCloseTo(height, 0);
+      const main = await page.locator("main").boundingBox();
+      expect(main!.x).toBeGreaterThanOrEqual(railWidth);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth).toBeLessThanOrEqual(width);
+    });
+
+    test("tabs navigate and mark the current page", async ({ page }) => {
+      await page.goto("/");
+      const nav = page.getByRole("navigation", { name: "Primary" });
+      for (const tab of tabs) {
+        const link = nav.getByRole("link", { name: tab.name });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.click();
+        await expect(page).toHaveURL(new RegExp(`${tab.path === "/" ? "/$" : tab.path + "$"}`));
+        await expect(link).toHaveAttribute("aria-current", "page");
+      }
+    });
+  });
+}

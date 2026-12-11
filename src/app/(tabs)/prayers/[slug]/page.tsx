@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { RosaryGuide } from "@/components/RosaryGuide";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Card } from "@/components/ui/Card";
+import { Column } from "@/components/ui/Column";
 import { PRAYERS, prayerBySlug, prayerParagraphs } from "@/data/prayers";
 
 export function generateStaticParams() {
@@ -24,7 +25,7 @@ export default async function PrayerPage({ params }: { params: Promise<{ slug: s
   if (!prayer) notFound();
 
   return (
-    <>
+    <Column>
       <Link
         href="/prayers"
         className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-accent underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -51,6 +52,6 @@ export default async function PrayerPage({ params }: { params: Promise<{ slug: s
           </Card>
         )}
       </div>
-    </>
+    </Column>
   );
 }
