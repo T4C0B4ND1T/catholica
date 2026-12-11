@@ -23,7 +23,7 @@ export default async function BulletinViewerPage({ params }: { params: Promise<{
   const source = bulletin.sourceUrl || 'https://stanselmparish.org/bulletins';
 
   return (
-    <>
+    <div className="mx-auto w-full desk:max-w-[60rem]">
       <Link
         href="/bulletin"
         className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-accent underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -60,6 +60,6 @@ export default async function BulletinViewerPage({ params }: { params: Promise<{
           Source: St. Anselm Parish
         </a>
       </p>
-    </>
+    </div>
   );
 }
